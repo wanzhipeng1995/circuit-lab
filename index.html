@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>高中电学实验室</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: lab bench — experiment tabs; schematic (left) + analog meters (right); controls / data table / graph row; analysis; theory. */
+:root{
+  --bg:#EDF0EE; --surface:#FFFFFF; --surface-2:#F3F6F4; --ink:#17201B; --muted:#5B6B62; --line:#D2DCD6;
+  --accent:#1E6B52; --accent-ink:#FFFFFF; --accent-soft:#DCEEE6;
+  --wire:#34423A; --cur:#F59F00; --comp:#17201B; --lamp:#FFD43B; --warn:#E03131; --other:#ADB5BD;
+  --dial:#FBFAF5; --dial-ink:#222; --needle:#C92A2A; --pt:#1971C2; --fit:#E8590C;
+  --grid:rgba(23,32,27,.09); --tick:rgba(23,32,27,.4); --pill:rgba(255,255,255,.92); --board:#F7FAF8;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0C110E; --surface:#131A16; --surface-2:#18211C; --ink:#E3EAE6; --muted:#8FA198; --line:#26332C;
+  --accent:#63E6BE; --accent-ink:#0C110E; --accent-soft:#163128;
+  --wire:#B5C4BC; --cur:#FFC078; --comp:#E3EAE6; --lamp:#FFE066; --warn:#FF6B6B; --other:#5C6B63;
+  --dial:#F1EFE6; --dial-ink:#222; --needle:#C92A2A; --pt:#74C0FC; --fit:#FFA94D;
+  --grid:rgba(227,234,230,.08); --tick:rgba(227,234,230,.4); --pill:rgba(19,26,22,.92); --board:#101713;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C110E; --surface:#131A16; --surface-2:#18211C; --ink:#E3EAE6; --muted:#8FA198; --line:#26332C;
+  --accent:#63E6BE; --accent-ink:#0C110E; --accent-soft:#163128;
+  --wire:#B5C4BC; --cur:#FFC078; --comp:#E3EAE6; --lamp:#FFE066; --warn:#FF6B6B; --other:#5C6B63;
+  --dial:#F1EFE6; --dial-ink:#222; --needle:#C92A2A; --pt:#74C0FC; --fit:#FFA94D;
+  --grid:rgba(227,234,230,.08); --tick:rgba(227,234,230,.4); --pill:rgba(19,26,22,.92); --board:#101713;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.55}
+.wrap{max-width:1360px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--muted);max-width:72ch}
+.exps{display:flex;flex-wrap:wrap;gap:8px}
+.exp{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 14px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.exp small{font-size:12px;color:var(--muted)}
+.exp:hover{border-color:var(--accent)}
+.exp[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bench{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#schBox{aspect-ratio:1000/620;background:var(--board)}
+#schBox canvas{cursor:pointer}
+.meters{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px}
+.meter{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.meter-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.meter-head b{font-weight:650}
+.meterBox{aspect-ratio:2.1/1}
+.mread{font-family:var(--f-num);font-size:12.5px;color:var(--muted);min-height:1.2em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;border:0;background:var(--surface);color:var(--ink);padding:4px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.ctlrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:8px 13px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sw-on{background:var(--warn);border-color:var(--warn);color:#fff}
+.num{width:110px;font:inherit;font-family:var(--f-num);font-size:14px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;text-align:right}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+.note{font-size:12.5px;color:var(--muted)}
+.msg{font-size:13px;color:var(--warn);min-height:1.2em}
+.steps{margin:0;padding-left:20px;font-size:13.5px;color:var(--ink)}
+.steps li+li{margin-top:3px}
+.tblwrap{overflow:auto;max-height:260px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-2);color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:center}
+.empty{padding:16px;text-align:center;color:var(--muted);font-size:13px}
+#graphBox{aspect-ratio:1.35/1}
+.analysis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.res{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2);min-width:0}
+.res .k{font-size:12px;color:var(--muted)}
+.res .v{font-family:var(--f-num);font-size:20px;font-weight:650;white-space:nowrap}
+.res .s{font-size:12.5px;color:var(--muted)}
+.explain p{margin:0;font-size:14px;max-width:90ch}
+.explain p+p{margin-top:6px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb section{min-width:0}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px;max-width:64ch}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+.eq i{font-style:italic}
+@media (max-width:1100px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .row .gcard{grid-column:1/-1}}
+@media (max-width:860px){.bench,.row,.tb{grid-template-columns:minmax(0,1fr)} .meters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .exp{flex:1 1 calc(50% - 8px)}}
+@media (max-width:520px){.meters{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">电学实验 · 交互模拟</p>
+      <h1>高中电学实验室</h1>
+      <p class="lede">像在实验室里一样操作:先断开开关、把滑片放在安全位置,再选量程、闭合开关、调节滑动变阻器,自己读表并记录数据,最后看图像求结果、分析误差。导线上流动的光点表示电流,越快电流越大。</p>
+    </div>
+    <div class="exps" role="group" aria-label="选择实验">
+      <button class="exp" data-e="1" aria-pressed="true">伏安法测电阻<small>内接 / 外接与误差</small></button>
+      <button class="exp" data-e="2" aria-pressed="false">小灯泡伏安特性<small>分压式 / 限流式</small></button>
+      <button class="exp" data-e="3" aria-pressed="false">测电源电动势和内阻<small>U–I 图像求 E、r</small></button>
+      <button class="exp" data-e="4" aria-pressed="false">电表改装<small>串联分压 / 并联分流</small></button>
+    </div>
+  </header>
+
+  <section class="bench">
+    <div class="panel">
+      <div class="panel-head"><b id="schTitle">电路图</b><span id="schSub">点击开关可通断,拖动滑动变阻器的滑片可调节</span></div>
+      <div class="cv" id="schBox"><canvas id="cvS" aria-label="实验电路图,可点击开关、拖动滑片"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><b>电表</b><span>自己读数:看清量程和最小分度</span></div>
+      <div class="meters">
+        <div class="meter">
+          <div class="meter-head"><b id="m1Name">电流表</b><div class="seg" id="m1Range" role="group" aria-label="电流表量程"><button data-r="0.6" aria-pressed="true">0–0.6 A</button><button data-r="3" aria-pressed="false">0–3 A</button></div></div>
+          <div class="cv meterBox"><canvas id="cvM1" aria-label="电表一"></canvas></div>
+          <div class="mread" id="m1Read"></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><b id="m2Name">电压表</b><div class="seg" id="m2Range" role="group" aria-label="电压表量程"><button data-r="3" aria-pressed="true">0–3 V</button><button data-r="15" aria-pressed="false">0–15 V</button></div></div>
+          <div class="cv meterBox"><canvas id="cvM2" aria-label="电表二"></canvas></div>
+          <div class="mread" id="m2Read"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="card">
+      <h2>操作台</h2>
+      <div class="ctlrow" id="variantRow"></div>
+      <div class="field"><label for="sl">滑动变阻器滑片</label><output id="oSl"></output><input id="sl" type="range" min="0" max="1" step="0.005" value="0"></div>
+      <div class="ctlrow" id="rboxRow" hidden><label for="rbox" id="rboxLab">电阻箱阻值</label><input class="num" id="rbox" type="number"><span id="rboxUnit">Ω</span></div>
+      <div class="btns">
+        <button class="btn" id="bSw">闭合开关</button>
+        <button class="btn primary" id="bRec">记录一组数据</button>
+        <button class="btn" id="bUndo">删除最后一组</button>
+        <button class="btn" id="bClr">清空</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="cExact">在电表下显示精确值(读数练习时关掉)</label>
+      <label class="chk"><input type="checkbox" id="cTrue">显示真实值</label>
+      <div class="msg" id="msg" role="status"></div>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="card">
+      <h2>数据记录</h2>
+      <div class="tblwrap"><table id="tbl"></table></div>
+      <span class="note" id="tblNote"></span>
+    </div>
+    <div class="card gcard">
+      <h2 id="gTitle">图像</h2>
+      <div class="cv" id="graphBox"><canvas id="cvG" aria-label="数据图像"></canvas></div>
+      <span class="note" id="gNote"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>结果与误差分析</h2>
+    <div class="analysis" id="ana"></div>
+    <div class="explain" id="explain"></div>
+  </section>
+
+  <details class="theory">
+    <summary>原理说明 <span>伏安法 · 内接与外接 · 分压与限流 · 测 E 和 r · 电表改装</span></summary>
+    <div class="tb">
+      <section>
+        <h3>1. 伏安法与两种接法</h3>
+        <p>用电压表测 R 两端电压 U、电流表测通过 R 的电流 I,R = U/I。电表本身有电阻,所以总有误差:</p>
+        <div class="eq">内接:<i>R</i><sub>测</sub> = <i>R</i><sub>x</sub> + <i>R</i><sub>A</sub>(偏大) ;&nbsp; 外接:<i>R</i><sub>测</sub> = <i>R</i><sub>x</sub><i>R</i><sub>V</sub>/(<i>R</i><sub>x</sub>+<i>R</i><sub>V</sub>)(偏小)</div>
+        <p>口诀“大内小外”:<i>R</i><sub>x</sub> &gt; √(<i>R</i><sub>A</sub><i>R</i><sub>V</sub>) 时用内接,否则用外接。注意换量程会改变电表内阻,临界值也随之改变。</p>
+      </section>
+      <section>
+        <h3>2. 分压式与限流式</h3>
+        <p><b>限流式</b>:变阻器与用电器串联,电路简单、耗电少,但电压调节范围有限,不能从 0 开始。<b>分压式</b>:变阻器两端接电源,用电器接在一端与滑片之间,电压可以从 0 连续调到接近电源电压。</p>
+        <p>描绘小灯泡伏安特性曲线要求电压从 0 开始、多测几组,所以用分压式;小灯泡电阻很小,所以电流表外接。</p>
+      </section>
+      <section>
+        <h3>3. 小灯泡的 I–U 图像为什么是曲线</h3>
+        <p>灯丝是钨丝,温度越高电阻越大。电压升高,灯丝变热变亮,电阻从冷态的约 2 Ω 增大到额定时的约 12.7 Ω,所以 I–U 曲线向 U 轴弯曲,图线上各点与原点连线的斜率(1/R)越来越小。</p>
+      </section>
+      <section>
+        <h3>4. 测电源电动势和内阻</h3>
+        <div class="eq"><i>U</i> = <i>E</i> − <i>Ir</i></div>
+        <p>改变外电阻测多组 U、I,作 U–I 图像:纵截距是 E,斜率的绝对值是 r。</p>
+        <p><b>电流表外接(相对电源)</b>:电压表直接并在电源两端,它分走的电流没被电流表测到,相当于把电压表并入电源:<i>E</i><sub>测</sub> = <i>E</i>R<sub>V</sub>/(R<sub>V</sub>+r),<i>r</i><sub>测</sub> = rR<sub>V</sub>/(R<sub>V</sub>+r),都偏小,但干电池内阻远小于 R<sub>V</sub>,误差很小。<b>电流表内接</b>:电流表的内阻被算进内阻,<i>E</i><sub>测</sub> = E,<i>r</i><sub>测</sub> = r + R<sub>A</sub>,r 误差很大。所以实验一般用前者。</p>
+      </section>
+      <section>
+        <h3>5. 电表改装</h3>
+        <p>表头 G 的满偏电流 I<sub>g</sub> 和内阻 R<sub>g</sub> 都很小。</p>
+        <div class="eq">改电压表(量程 U):串联 <i>R</i> = <i>U</i>/<i>I</i><sub>g</sub> − <i>R</i><sub>g</sub> ;&nbsp; 改电流表(量程 I):并联 <i>R</i> = <i>I</i><sub>g</sub><i>R</i><sub>g</sub>/(<i>I</i> − <i>I</i><sub>g</sub>)</div>
+        <p>改装后要和标准表对比校准。改装电压表读数偏大,说明串联电阻偏小;改装电流表读数偏大,说明并联电阻偏大(分流太少)。</p>
+      </section>
+      <section>
+        <h3>6. 读数规则</h3>
+        <p>先看量程,再看最小分度。0–3 V 挡最小分度 0.1 V,估读到 0.01 V;0–15 V 挡最小分度 0.5 V,估读到 0.1 V;0–0.6 A 挡最小分度 0.02 A,估读到 0.01 A;0–3 A 挡最小分度 0.1 A,估读到 0.01 A。指针偏转在满偏的 1/3 以上读数更准确,超过量程会损坏电表。</p>
+      </section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const IG = 1e-3, RG = 100;
+const X = {
+  exp: 1, c1: 'out', rx: 'small', m2: 'div', c3: 'jia', m4: 'V',
+  s: 0, sw: false, rA: 0.6, rV: 3, rboxV: 2000, rboxA: 0.5, exact: false, showTrue: false, data: {}
+};
+const RX = { small: 4.8, big: 150 };
+const RA_OF = { 0.1: 2, 0.6: 0.5, 3: 0.1 }, RV_OF = { 3: 3000, 15: 15000 };
+const resA = () => X.rA === 0.1 ? 0.001 : 0.01;
+const lampR = P => 2 + 10.67 * Math.sqrt(Math.max(0, P) / 1.14);
+
+/* ---------- MNA 求解 ---------- */
+function solve(n, els) {
+  const vs = els.filter(e => e.t === 'V'); const N = n - 1 + vs.length;
+  const A = Array.from({ length: N }, () => new Float64Array(N + 1));
+  let k = n - 1;
+  for (const e of els) {
+    if (e.t === 'R') {
+      const g = 1 / e.v;
+      if (e.a > 0) A[e.a - 1][e.a - 1] += g; if (e.b > 0) A[e.b - 1][e.b - 1] += g;
+      if (e.a > 0 && e.b > 0) { A[e.a - 1][e.b - 1] -= g; A[e.b - 1][e.a - 1] -= g; }
+    } else {
+      const r = k++;
+      if (e.a > 0) { A[e.a - 1][r] += 1; A[r][e.a - 1] += 1; }
+      if (e.b > 0) { A[e.b - 1][r] -= 1; A[r][e.b - 1] -= 1; }
+      A[r][N] = e.v;
+    }
+  }
+  for (let i = 0; i < n - 1; i++) A[i][i] += 1e-12;
+  for (let c = 0; c < N; c++) {
+    let p = c; for (let r = c + 1; r < N; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c] || 1e-30;
+    for (let r = 0; r < N; r++) { if (r === c) continue; const f = A[r][c] / d; if (!f) continue; for (let j = c; j <= N; j++) A[r][j] -= f * A[c][j]; }
+  }
+  const V = new Float64Array(n);
+  for (let i = 1; i < n; i++) V[i] = A[i - 1][N] / (A[i - 1][i - 1] || 1e-30);
+  const I = {};
+  for (const e of els) if (e.t === 'R') I[e.id] = (V[e.a] - V[e.b]) / e.v;
+  return { V, I };
+}
+
+/* ---------- 各实验电路 ---------- */
+// 每个 build 返回:节点数、元件、导线分支(折线沿电流正方向)、元件图、两块表的读数
+function build() {
+  const ex = X.exp, s = X.s, sw = X.sw;
+  const RA = RA_OF[X.rA], RV = RV_OF[X.rV];
+  let n, els = [], br = [], comps = [], dots = [], meters, info = {};
+  const K = (a, b) => { if (sw) els.push({ id: 'K', t: 'R', a, b, v: 1e-4 }); };
+  if (ex === 1 || (ex === 2 && X.m2 === 'lim') || (ex === 4 && X.m4 === 'A')) {
+    // 串联(限流)布局:电池在下,变阻器在左,上方是电流表和待测元件
+    const E = ex === 1 ? 3 : 4.5, r = 0.5, Rp = ex === 1 ? 200 : ex === 2 ? 20 : 50;
+    const Rh = Math.max(1e-3, Rp * (1 - s));
+    const ys = 200 + (1 - s) * 0 + s * 200;       // 滑片高度:s=0 在顶端(阻值最大)
+    const outer = !(ex === 1 && X.c1 === 'in');
+    if (ex === 4) {
+      n = 7;
+      els.push({ id: 'E', t: 'V', a: 1, b: 0, v: E }, { id: 'r', t: 'R', a: 1, b: 2, v: r }, { id: 'Rh', t: 'R', a: 2, b: 3, v: Rh },
+        { id: 'R0', t: 'R', a: 3, b: 4, v: 5 }, { id: 'A', t: 'R', a: 4, b: 5, v: 0.5 }, { id: 'G', t: 'R', a: 5, b: 6, v: RG }, { id: 'Rs', t: 'R', a: 5, b: 6, v: Math.max(1e-4, X.rboxA) });
+      K(6, 0);
+      br.push({ pts: [[380, 500], [110, 500], [110, ys], [155, ys], [155, 120], [520, 120]], c: 'Rh' },
+        { pts: [[520, 120], [520, 50], [760, 50], [760, 120]], c: 'G' },
+        { pts: [[520, 120], [760, 120]], c: 'Rs' },
+        { pts: [[760, 120], [880, 120], [880, 500], [420, 500]], c: 'K' });
+      comps.push({ k: 'bat', x: 400, y: 500, lab: `E = ${E} V` }, { k: 'rheo', x: 110, y: 310, v: true, len: 220, s: ys, lab: `${Rp} Ω` },
+        { k: 'res', x: 270, y: 120, lab: 'R₀ = 5 Ω' }, { k: 'meter', x: 410, y: 120, l: 'A', lab: '标准表' }, { k: 'meter', x: 640, y: 50, l: 'G' },
+        { k: 'rbox', x: 640, y: 120, lab: `R = ${X.rboxA} Ω` }, { k: 'sw', x: 650, y: 500 });
+      dots.push([520, 120], [760, 120]);
+      const sol = solve(n, els);
+      meters = [{ v: sol.I.G / IG * 0.6, full: 0.6, unit: 'A', res: 0.01, name: '改装后的电流表' }, { v: sol.I.A, full: 0.6, unit: 'A', res: 0.01, name: '标准电流表' }];
+      return { n, els, br, comps, dots, sol, meters, info };
+    }
+    const dut = ex === 1 ? { id: 'D', t: 'R', v: RX[X.rx] } : { id: 'D', t: 'R', v: 2, lamp: true };
+    n = 6;
+    els.push({ id: 'E', t: 'V', a: 1, b: 0, v: E }, { id: 'r', t: 'R', a: 1, b: 2, v: r }, { id: 'Rh', t: 'R', a: 2, b: 3, v: Rh }, { id: 'A', t: 'R', a: 3, b: 4, v: RA },
+      { id: 'D', t: 'R', a: 4, b: 5, v: dut.v }, { id: 'V', t: 'R', a: outer ? 4 : 3, b: 5, v: RV });
+    K(5, 0);
+    br.push({ pts: [[380, 500], [110, 500], [110, ys], [155, ys], [155, 120], [300, 120]], c: 'Rh' });
+    if (outer) br.push({ pts: [[300, 120], [510, 120]], c: 'A' }, { pts: [[510, 120], [740, 120]], c: 'D' }, { pts: [[510, 120], [510, 40], [740, 40], [740, 120]], c: 'V' });
+    else br.push({ pts: [[300, 120], [740, 120]], c: 'A' }, { pts: [[300, 120], [300, 40], [740, 40], [740, 120]], c: 'V' });
+    br.push({ pts: [[740, 120], [880, 120], [880, 500], [420, 500]], c: 'K' });
+    comps.push({ k: 'bat', x: 400, y: 500, lab: `E = ${E} V` }, { k: 'rheo', x: 110, y: 310, v: true, len: 220, s: ys, lab: `${Rp} Ω` },
+      { k: 'meter', x: 405, y: 120, l: 'A' }, dut.lamp ? { k: 'lamp', x: 625, y: 120, id: 'D' } : { k: 'res', x: 625, y: 120, lab: 'Rₓ' },
+      { k: 'meter', x: outer ? 625 : 520, y: 40, l: 'V' }, { k: 'sw', x: 650, y: 500 });
+    dots.push(outer ? [510, 120] : [300, 120], [740, 120]);
+    let sol;
+    if (dut.lamp) { let R = 2; for (let i = 0; i < 60; i++) { els.find(e => e.id === 'D').v = R; sol = solve(n, els); const P = sol.I.D ** 2 * R; R = 0.5 * R + 0.5 * lampR(P); } info.lampP = sol.I.D ** 2 * els.find(e => e.id === 'D').v; }
+    else sol = solve(n, els);
+    meters = [{ v: sol.I.A, full: X.rA, unit: 'A', res: resA(), name: '电流表' }, { v: sol.I.V * RV, full: X.rV, unit: 'V', res: X.rV === 3 ? 0.01 : 0.1, name: '电压表' }];
+    return { n, els, br, comps, dots, sol, meters, info };
+  }
+  if ((ex === 2 && X.m2 === 'div') || (ex === 4 && X.m4 === 'V')) {
+    // 分压布局:变阻器两端接电源,用电器接在 A 端与滑片之间
+    const E = 4.5, r = 0.5, Rp = ex === 2 ? 20 : 50;
+    const xp = 220 + 540 * s;
+    n = ex === 2 ? 6 : 7;
+    els.push({ id: 'E', t: 'V', a: 1, b: 0, v: E }, { id: 'r', t: 'R', a: 1, b: 2, v: r },
+      { id: 'RAP', t: 'R', a: 2, b: 3, v: Math.max(1e-4, Rp * s) }, { id: 'RPB', t: 'R', a: 3, b: 4, v: Math.max(1e-4, Rp * (1 - s)) });
+    K(4, 0);
+    br.push({ pts: [[400, 540], [220, 540], [220, 440]], c: 'r' }, { pts: [[220, 440], [xp, 440]], c: 'RAP' }, { pts: [[xp, 440], [760, 440]], c: 'RPB' }, { pts: [[760, 440], [760, 540], [440, 540]], c: 'K' });
+    comps.push({ k: 'bat', x: 420, y: 540, lab: `E = ${E} V` }, { k: 'rheo', x: 490, y: 440, v: false, len: 540, s: xp, lab: `${Rp} Ω`, ends: true }, { k: 'sw', x: 620, y: 540 });
+    if (ex === 2) {
+      els.push({ id: 'A', t: 'R', a: 2, b: 5, v: RA }, { id: 'D', t: 'R', a: 5, b: 3, v: 2 }, { id: 'V', t: 'R', a: 5, b: 3, v: RV });
+      br.push({ pts: [[220, 440], [220, 140], [480, 140]], c: 'A' }, { pts: [[480, 140], [720, 140]], c: 'D' }, { pts: [[480, 140], [480, 60], [720, 60], [720, 140]], c: 'V' }, { pts: [[720, 140], [840, 140], [840, 370], [xp, 370], [xp, 440]], c: 'A' });
+      comps.push({ k: 'meter', x: 360, y: 140, l: 'A' }, { k: 'lamp', x: 600, y: 140, id: 'D' }, { k: 'meter', x: 600, y: 60, l: 'V' });
+      dots.push([220, 440], [480, 140], [720, 140]);
+      let sol, R = 2; for (let i = 0; i < 60; i++) { els.find(e => e.id === 'D').v = R; sol = solve(n, els); const P = sol.I.D ** 2 * R; R = 0.5 * R + 0.5 * lampR(P); }
+      info.lampP = sol.I.D ** 2 * els.find(e => e.id === 'D').v;
+      meters = [{ v: sol.I.A, full: X.rA, unit: 'A', res: 0.01, name: '电流表' }, { v: sol.I.V * RV, full: X.rV, unit: 'V', res: X.rV === 3 ? 0.01 : 0.1, name: '电压表' }];
+      return { n, els, br, comps, dots, sol, meters, info };
+    }
+    els.push({ id: 'w', t: 'R', a: 2, b: 5, v: 1e-5 }, { id: 'G', t: 'R', a: 5, b: 6, v: RG }, { id: 'Rb', t: 'R', a: 6, b: 3, v: Math.max(1e-3, X.rboxV) }, { id: 'Vs', t: 'R', a: 5, b: 3, v: 3000 });
+    br.push({ pts: [[220, 440], [220, 140], [300, 140]], c: 'w' }, { pts: [[300, 140], [720, 140]], c: 'G' }, { pts: [[300, 140], [300, 60], [720, 60], [720, 140]], c: 'Vs' }, { pts: [[720, 140], [840, 140], [840, 370], [xp, 370], [xp, 440]], c: 'w' });
+    comps.push({ k: 'meter', x: 420, y: 140, l: 'G' }, { k: 'rbox', x: 600, y: 140, lab: `R = ${X.rboxV} Ω` }, { k: 'meter', x: 510, y: 60, l: 'V', lab: '标准表' });
+    dots.push([220, 440], [300, 140], [720, 140]);
+    const sol = solve(n, els);
+    meters = [{ v: sol.I.G / IG * 3, full: 3, unit: 'V', res: 0.01, name: '改装后的电压表' }, { v: sol.I.Vs * 3000, full: 3, unit: 'V', res: 0.01, name: '标准电压表' }];
+    return { n, els, br, comps, dots, sol, meters, info };
+  }
+  // 实验 3:测 E、r
+  const E = 1.5, r = 0.8, Rp = 20;
+  const Rh = Math.max(1e-3, Rp * (1 - s));
+  const xs = 600 - (1 - s) * 300;
+  n = 5;
+  els.push({ id: 'E', t: 'V', a: 1, b: 0, v: E }, { id: 'r', t: 'R', a: 1, b: 2, v: r }, { id: 'A', t: 'R', a: 3, b: 4, v: RA }, { id: 'Rh', t: 'R', a: 4, b: 0, v: Rh });
+  if (sw) els.push({ id: 'K', t: 'R', a: 2, b: 3, v: 1e-4 });
+  const jia = X.c3 === 'jia';
+  els.push({ id: 'V', t: 'R', a: jia ? 3 : 4, b: 0, v: RV });
+  const rh = [[760, 160], [600, 160], [xs, 160], [xs, 112], [140, 112], [140, 500]];
+  if (jia) br.push({ pts: [[320, 500], [700, 500]], c: 'r' }, { pts: [[700, 500], [760, 500], [760, 160]], c: 'A' }, { pts: rh, c: 'Rh' }, { pts: [[700, 500], [700, 575], [140, 575], [140, 500]], c: 'V' });
+  else br.push({ pts: [[320, 500], [760, 500], [760, 160]], c: 'r' }, { pts: rh, c: 'Rh' }, { pts: [[760, 160], [880, 160], [880, 575], [140, 575], [140, 500]], c: 'V' });
+  br.push({ pts: [[140, 500], [280, 500]], c: 'r' });
+  comps.push({ k: 'bat', x: 300, y: 500, lab: 'E, r', rev: true }, { k: 'sw', x: 500, y: 500 }, { k: 'meter', x: 760, y: 330, l: 'A' },
+    { k: 'rheo', x: 450, y: 160, v: false, len: 300, s: xs, lab: `${Rp} Ω`, up: true }, { k: 'meter', x: jia ? 420 : 510, y: 575, l: 'V' });
+  dots.push(jia ? [700, 500] : [760, 160], [140, 500]);
+  const sol = solve(n, els);
+  meters = [{ v: sol.I.A, full: X.rA, unit: 'A', res: 0.01, name: '电流表' }, { v: sol.I.V * RV, full: X.rV, unit: 'V', res: X.rV === 3 ? 0.01 : 0.1, name: '电压表' }];
+  return { n, els, br, comps, dots, sol, meters, info };
+}
+
+/* ---------- 颜色与画布 ---------- */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','wire','cur','comp','lamp','warn','other','dial','dial-ink','needle','pt','fit','grid','tick','pill','board','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvS', 'cvM1', 'cvM2', 'cvG'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+
+/* ---------- 电路图 ---------- */
+let cir = null, flow = 0, view = { k: 1, ox: 0, oy: 0 }, needle = [0, 0];
+function polyLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+function pointAt(p, d) { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= l) { const f = l ? d / l : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f]; } d -= l; } return p[p.length - 1]; }
+function drawSchematic(dt) {
+  const o = begin('cvS'), g = o.g, W = o.w, H = o.h;
+  const k = Math.min(W / 1000, H / 620); view = { k, ox: (W - 1000 * k) / 2, oy: (H - 620 * k) / 2 };
+  g.translate(view.ox, view.oy); g.scale(k, k);
+  // 导线
+  g.strokeStyle = C.wire; g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
+  cir.br.forEach(b => { g.beginPath(); b.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); });
+  // 电流光点
+  flow += dt;
+  g.fillStyle = C.cur;
+  cir.br.forEach(b => {
+    const I = cir.sol.I[b.c] || 0; if (!X.sw || Math.abs(I) < 2e-4) return;
+    const L = polyLen(b.pts), sp = 26, speed = Math.min(220, 30 + Math.abs(I) / 0.3 * 120);
+    const off = ((flow * speed * Math.sign(I)) % sp + sp) % sp;
+    for (let d = off; d < L; d += sp) { const [x, y] = pointAt(b.pts, d); g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); }
+  });
+  cir.dots.forEach(([x, y]) => { g.fillStyle = C.wire; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); });
+  g.font = `15px ${C['f-ui']}`;
+  cir.comps.forEach(c => drawComp(g, c));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function bg(g, x, y, w, h) { g.fillStyle = C.board; g.fillRect(x, y, w, h); }
+function drawComp(g, c) {
+  g.strokeStyle = C.comp; g.fillStyle = C.comp; g.lineWidth = 2.2;
+  const lab = (t, x, y, al = 'center', col = C.muted) => { g.fillStyle = col; g.font = `14px ${C['f-ui']}`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  if (c.k === 'bat') {
+    bg(g, c.x - 20, c.y - 22, 40, 44);
+    const pL = c.rev ? 1 : -1; // 正极(长线)在左还是右
+    g.lineWidth = 2.2; g.beginPath(); g.moveTo(c.x + pL * 8, c.y - 20); g.lineTo(c.x + pL * 8, c.y + 20); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(c.x - pL * 8, c.y - 10); g.lineTo(c.x - pL * 8, c.y + 10); g.stroke();
+    lab(c.lab, c.x, c.y + 36);
+    lab('+', c.x + pL * 18, c.y - 26, 'center', C.ink);
+  } else if (c.k === 'sw') {
+    bg(g, c.x - 30, c.y - 26, 60, 34);
+    g.fillStyle = C.comp; g.beginPath(); g.arc(c.x - 22, c.y, 4, 0, 7); g.arc(c.x + 22, c.y, 4, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(c.x - 22, c.y);
+    if (X.sw) g.lineTo(c.x + 22, c.y - 2); else g.lineTo(c.x + 16, c.y - 20);
+    g.stroke();
+    lab(X.sw ? '开关 已闭合' : '开关 断开(点击)', c.x, c.y + 26, 'center', X.sw ? C.accent : C.warn);
+  } else if (c.k === 'res' || c.k === 'rbox') {
+    bg(g, c.x - 42, c.y - 14, 84, 28);
+    g.strokeRect(c.x - 40, c.y - 12, 80, 24);
+    if (c.k === 'rbox') { g.font = `bold 13px ${C['f-ui']}`; g.fillStyle = C.comp; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('电阻箱', c.x, c.y); }
+    lab(c.lab, c.x, c.y + 28, 'center', C.ink);
+  } else if (c.k === 'rheo') {
+    if (c.v) {
+      bg(g, c.x - 14, c.y - c.len / 2, 28, c.len);
+      g.strokeRect(c.x - 12, c.y - c.len / 2, 24, c.len);
+      // 滑片箭头
+      g.beginPath(); g.moveTo(c.x + 45, c.s); g.lineTo(c.x + 14, c.s); g.stroke();
+      g.beginPath(); g.moveTo(c.x + 14, c.s); g.lineTo(c.x + 24, c.s - 6); g.lineTo(c.x + 24, c.s + 6); g.closePath(); g.fill();
+      g.fillStyle = C.accent; g.beginPath(); g.arc(c.x + 45, c.s, 6, 0, 7); g.fill();
+      lab(c.lab, c.x - 22, c.y, 'right');
+      lab('滑片', c.x + 56, c.s, 'left', C.accent);
+    } else {
+      bg(g, c.x - c.len / 2, c.y - 13, c.len, 26);
+      g.strokeRect(c.x - c.len / 2, c.y - 11, c.len, 22);
+      const dir = c.up ? 1 : -1; // 箭头从上方指向变阻器
+      g.beginPath(); g.moveTo(c.s, c.y + dir * -48 * -1 * (c.up ? -1 : 1)); g.stroke();
+      const y0 = c.y - 36, y1 = c.y - 11;
+      g.beginPath(); g.moveTo(c.s, y0); g.lineTo(c.s, y1); g.stroke();
+      g.beginPath(); g.moveTo(c.s, y1); g.lineTo(c.s - 6, y1 - 10); g.lineTo(c.s + 6, y1 - 10); g.closePath(); g.fill();
+      g.fillStyle = C.accent; g.beginPath(); g.arc(c.s, y0, 6, 0, 7); g.fill();
+      lab(c.lab, c.x, c.y + 26);
+      if (c.ends) { lab('A', c.x - c.len / 2 - 14, c.y - 16, 'center', C.ink); lab('B', c.x + c.len / 2 + 14, c.y - 16, 'center', C.ink); lab('P', c.s + 12, c.y - 30, 'left', C.accent); }
+      void dir;
+    }
+  } else if (c.k === 'lamp') {
+    const P = cir.info.lampP || 0, b = X.sw ? Math.min(1, P / 1.14) : 0;
+    if (b > 0.01) { const gr = g.createRadialGradient(c.x, c.y, 4, c.x, c.y, 26 + 40 * b); gr.addColorStop(0, `rgba(255,212,59,${0.25 + 0.6 * b})`); gr.addColorStop(1, 'rgba(255,212,59,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, 26 + 40 * b, 0, 7); g.fill(); }
+    g.fillStyle = b > 0.01 ? C.lamp : C.board; g.globalAlpha = b > 0.01 ? 0.35 + 0.65 * b : 1; g.beginPath(); g.arc(c.x, c.y, 19, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = C.comp; g.beginPath(); g.arc(c.x, c.y, 19, 0, 7); g.stroke();
+    const d = 13; g.beginPath(); g.moveTo(c.x - d, c.y - d); g.lineTo(c.x + d, c.y + d); g.moveTo(c.x + d, c.y - d); g.lineTo(c.x - d, c.y + d); g.stroke();
+    lab('小灯泡 3.8 V 0.3 A', c.x, c.y + 34, 'center', C.ink);
+  } else if (c.k === 'meter') {
+    g.fillStyle = C.board; g.beginPath(); g.arc(c.x, c.y, 20, 0, 7); g.fill();
+    g.strokeStyle = C.comp; g.beginPath(); g.arc(c.x, c.y, 20, 0, 7); g.stroke();
+    g.fillStyle = C.comp; g.font = `bold 18px ${C['f-ui']}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.l, c.x, c.y + 1);
+    if (c.lab) lab(c.lab, c.x, c.y + 32);
+  }
+}
+// 交互:点开关、拖滑片
+let dragging = false;
+function toV(e) { const r = $('cvS').getBoundingClientRect(); return [((e.clientX - r.left) - view.ox) / view.k, ((e.clientY - r.top) - view.oy) / view.k]; }
+function rheoComp() { return cir.comps.find(c => c.k === 'rheo'); }
+function setFromPointer(p) {
+  const c = rheoComp(); if (!c) return;
+  let s;
+  if (c.v) s = (p[1] - 200) / 200;                              // 竖直:顶端 s=0
+  else if (c.ends) s = (p[0] - 220) / 540;                      // 分压:A 端 s=0
+  else s = 1 - (600 - p[0]) / 300;                              // 实验 3:左端 s=0
+  X.s = Math.max(0, Math.min(1, s)); refresh();
+}
+$('cvS').addEventListener('pointerdown', e => {
+  const p = toV(e), swc = cir.comps.find(c => c.k === 'sw');
+  if (swc && Math.abs(p[0] - swc.x) < 40 && Math.abs(p[1] - swc.y) < 32) { toggleSw(); return; }
+  const c = rheoComp();
+  if (c) {
+    const near = c.v ? (Math.abs(p[0] - (c.x + 30)) < 45 && p[1] > c.y - c.len / 2 - 20 && p[1] < c.y + c.len / 2 + 20) : (Math.abs(p[1] - (c.y - 20)) < 34 && p[0] > c.x - c.len / 2 - 20 && p[0] < c.x + c.len / 2 + 20);
+    if (near) { dragging = true; $('cvS').setPointerCapture(e.pointerId); setFromPointer(p); }
+  }
+});
+$('cvS').addEventListener('pointermove', e => { if (dragging) setFromPointer(toV(e)); });
+const endDrag = () => dragging = false;
+$('cvS').addEventListener('pointerup', endDrag); $('cvS').addEventListener('pointercancel', endDrag);
+
+/* ---------- 指针电表 ---------- */
+function ticksFor(full) {
+  if (full === 0.1) return { major: 0.02, minor: 0.002 };
+  if (full === 0.6) return { major: 0.2, minor: 0.02 };
+  if (full === 3) return { major: 1, minor: 0.1 };
+  if (full === 15) return { major: 5, minor: 0.5 };
+  return { major: full / 3, minor: full / 30 };
+}
+function drawMeter(id, m, idx, dt) {
+  const o = begin(id), g = o.g, W = o.w, H = o.h;
+  const cx = W / 2, cy = H * 0.92, R = Math.min(W * 0.46, H * 0.82);
+  g.fillStyle = C.dial; g.beginPath(); g.roundRect ? g.roundRect(4, 4, W - 8, H - 8, 8) : g.rect(4, 4, W - 8, H - 8); g.fill();
+  const a0 = -Math.PI / 2 - 0.85, a1 = -Math.PI / 2 + 0.85;
+  const ang = v => a0 + (a1 - a0) * v;
+  const { major, minor } = ticksFor(m.full);
+  const mA = m.full === 0.1, lbl = v => mA ? Math.round(v * 1000) + '' : +v.toFixed(2) + '';
+  g.strokeStyle = C['dial-ink']; g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, R * 0.86, a0, a1); g.stroke();
+  const nT = Math.round(m.full / minor);
+  for (let i = 0; i <= nT; i++) {
+    const v = i * minor, a = ang(v / m.full), isMaj = Math.abs(v / major - Math.round(v / major)) < 1e-6, mid = !isMaj && i % 5 === 0;
+    const r0 = R * 0.86, r1 = r0 + (isMaj ? 12 : mid ? 8 : 5);
+    g.lineWidth = isMaj ? 1.6 : 1; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke();
+    if (isMaj) { g.fillStyle = C['dial-ink']; g.font = `${Math.max(10, R * 0.11)}px ${C['f-num']}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const rt = r0 - 12; g.fillText(lbl(v), cx + Math.cos(a) * rt, cy + Math.sin(a) * rt); }
+  }
+  g.fillStyle = C['dial-ink']; g.font = `bold ${Math.max(14, R * 0.2)}px ${C['f-ui']}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mA ? 'mA' : m.unit, cx, cy - R * 0.38);
+  const target = X.sw ? m.v / m.full : 0;
+  const shown = Math.max(-0.03, Math.min(1.06, target));
+  needle[idx] += (shown - needle[idx]) * Math.min(1, dt * 9);
+  const a = ang(needle[idx]);
+  g.strokeStyle = C.needle; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95); g.stroke();
+  g.fillStyle = C['dial-ink']; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+  if (X.sw && target > 1.0) { g.fillStyle = C.warn; g.font = `bold ${Math.max(12, R * 0.14)}px ${C['f-ui']}`; g.fillText('超量程!', cx, cy - R * 0.6); }
+}
+
+/* ---------- 数据与图像 ---------- */
+const key = () => X.exp === 1 ? `1-${X.rx}-${X.c1}` : X.exp === 2 ? `2-${X.m2}` : X.exp === 3 ? `3-${X.c3}` : `4-${X.m4}`;
+const otherKey = () => X.exp === 1 ? `1-${X.rx}-${X.c1 === 'in' ? 'out' : 'in'}` : X.exp === 3 ? `3-${X.c3 === 'jia' ? 'yi' : 'jia'}` : null;
+const rows = k => X.data[k] || (X.data[k] = []);
+const rnd = (v, r) => Math.round(v / r) * r;
+function readings() { return cir.meters.map(m => ({ v: rnd(m.v, m.res), over: m.v > m.full * 1.0001, dec: m.res === 0.1 ? 1 : m.res === 0.001 ? 3 : 2 })); }
+function record() {
+  if (!X.sw) return say('先闭合开关。');
+  const r = readings();
+  if (r.some(x => x.over)) return say('有电表超量程,先换大量程或调节滑片。');
+  const row = X.exp === 4 ? { a: r[0].v, b: r[1].v } : { I: r[0].v, U: r[1].v, dI: r[0].dec, dU: r[1].dec };
+  if (X.exp !== 4 && row.I <= 0) return say('电流读数为 0,这组数据没有意义。');
+  rows(key()).push(row); say(''); refreshData();
+}
+function say(t) { $('msg').textContent = t; }
+function linfit(pts) { // y = a + b x
+  const n = pts.length; if (n < 2) return null;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0; pts.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; });
+  const d = n * sxx - sx * sx; if (Math.abs(d) < 1e-12) return null;
+  const b = (n * sxy - sx * sy) / d; return { a: (sy - b * sx) / n, b };
+}
+function refreshData() {
+  const d = rows(key()), ex = X.exp;
+  const head = ex === 4 ? (X.m4 === 'V' ? ['#', '标准表 U/V', '改装表 U/V', '偏差'] : ['#', '标准表 I/A', '改装表 I/A', '偏差'])
+    : ex === 1 ? ['#', 'U / V', 'I / A', 'R = U/I'] : ex === 2 ? ['#', 'U / V', 'I / A', 'R = U/I'] : ['#', 'U / V', 'I / A'];
+  let html = `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  if (!d.length) html += `<tr><td colspan="${head.length}" class="empty">还没有数据。闭合开关、调好滑片后点“记录一组数据”。</td></tr>`;
+  d.forEach((r, i) => {
+    if (ex === 4) html += `<tr><td>${i + 1}</td><td>${r.b.toFixed(2)}</td><td>${r.a.toFixed(2)}</td><td>${r.b ? ((r.a - r.b) / r.b * 100).toFixed(1) + '%' : '—'}</td></tr>`;
+    else html += `<tr><td>${i + 1}</td><td>${r.U.toFixed(r.dU)}</td><td>${r.I.toFixed(r.dI)}</td>${ex !== 3 ? `<td>${(r.U / r.I).toFixed(2)} Ω</td>` : ''}</tr>`;
+  });
+  $('tbl').innerHTML = html + '</tbody>';
+  $('tblNote').textContent = ex === 2 ? '建议多测几组,电压从 0 开始、间隔均匀。' : ex === 3 ? '建议测 6 组以上,电流范围尽量大。' : ex === 4 ? '在不同读数处多测几组,看各处偏差是否一致。' : '建议测 5 组以上。换另一种接法再测一遍,对比结果。';
+  analyse();
+}
+function drawGraph() {
+  const o = begin('cvG'), g = o.g, W = o.w, H = o.h, ex = X.exp;
+  const d = rows(key()), od = otherKey() ? rows(otherKey()) : [];
+  let pts, opts, xl, yl;
+  if (ex === 4) { pts = d.map(r => [r.b, r.a]); opts = []; xl = X.m4 === 'V' ? '标准 U / V' : '标准 I / A'; yl = X.m4 === 'V' ? '改装 U / V' : '改装 I / A'; }
+  else if (ex === 2) { pts = d.map(r => [r.U, r.I]); opts = []; xl = 'U / V'; yl = 'I / A'; }
+  else { pts = d.map(r => [r.I, r.U]); opts = od.map(r => [r.I, r.U]); xl = 'I / A'; yl = 'U / V'; }
+  let xm = 0, ym = 0; [...pts, ...opts].forEach(([x, y]) => { xm = Math.max(xm, x); ym = Math.max(ym, y); });
+  if (ex === 3) { ym = Math.max(ym, 1.6); xm = Math.max(xm, 0.6); }
+  else if (ex === 4) { xm = ym = Math.max(xm, ym, X.m4 === 'V' ? 3 : 0.6); }
+  else { xm = Math.max(xm, ex === 2 ? 1 : 0.1); ym = Math.max(ym, ex === 2 ? 0.1 : 1); }
+  xm *= 1.12; ym *= 1.12;
+  const L = 44, R = 12, T = 12, B = 30, pw = W - L - R, ph = H - T - B;
+  const Xp = x => L + x / xm * pw, Yp = y => T + ph - y / ym * ph;
+  const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; };
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const xs = niceStep(xm / 5), ys = niceStep(ym / 5);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let x = 0; x <= xm + 1e-9; x += xs) { g.beginPath(); g.moveTo(Xp(x), T); g.lineTo(Xp(x), T + ph); g.stroke(); g.fillText(+x.toFixed(3) + '', Xp(x), T + ph + 4); }
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = 0; y <= ym + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Yp(y)); g.lineTo(L + pw, Yp(y)); g.stroke(); g.fillText(+y.toFixed(3) + '', L - 4, Yp(y)); }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw, T + ph - 3); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 4, T + 2);
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  const dotsAt = (P, col, r) => { g.fillStyle = col; P.forEach(([x, y]) => { g.beginPath(); g.arc(Xp(x), Yp(y), r, 0, 7); g.fill(); }); };
+  if (opts.length) { dotsAt(opts, C.other, 3.5); const f = ex === 1 ? fitOrigin(opts) : linfit(opts); if (f) { g.strokeStyle = C.other; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); line(g, f, Xp, Yp, xm, ex); g.stroke(); g.setLineDash([]); } }
+  if (ex === 4) { g.strokeStyle = C.muted; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(Xp(0), Yp(0)); g.lineTo(Xp(xm), Yp(xm)); g.stroke(); g.setLineDash([]); }
+  if (ex === 2 && pts.length > 1) { const sp = [...pts].sort((a, b) => a[0] - b[0]); g.strokeStyle = C.fit; g.lineWidth = 2; g.beginPath(); g.moveTo(Xp(0), Yp(0)); sp.forEach(([x, y]) => g.lineTo(Xp(x), Yp(y))); g.stroke(); }
+  else if (pts.length >= 2) { const f = ex === 1 ? fitOrigin(pts) : linfit(pts); if (f) { g.strokeStyle = C.fit; g.lineWidth = 2; g.beginPath(); line(g, f, Xp, Yp, xm, ex); g.stroke(); } }
+  dotsAt(pts, C.pt, 4.5);
+  g.restore();
+}
+function fitOrigin(P) { let sxy = 0, sxx = 0; P.forEach(([x, y]) => { sxy += x * y; sxx += x * x; }); return sxx ? { a: 0, b: sxy / sxx } : null; }
+function line(g, f, Xp, Yp, xm, ex) {
+  if (ex === 3) { const xEnd = f.b < 0 ? Math.min(xm, -f.a / f.b) : xm; g.moveTo(Xp(0), Yp(f.a)); g.lineTo(Xp(xEnd), Yp(f.a + f.b * xEnd)); }
+  else { g.moveTo(Xp(0), Yp(f.a)); g.lineTo(Xp(xm), Yp(f.a + f.b * xm)); }
+}
+
+/* ---------- 分析 ---------- */
+function res(k, v, s) { return `<div class="res"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+function analyse() {
+  const ex = X.exp, d = rows(key());
+  const RA = RA_OF[X.rA], RV = RV_OF[X.rV];
+  let cards = [], ps = [];
+  if (ex === 1) {
+    const f = fitOrigin(d.map(r => [r.I, r.U])), Rx = RX[X.rx], crit = Math.sqrt(RA * RV);
+    const pred = X.c1 === 'in' ? Rx + RA : Rx * RV / (Rx + RV);
+    cards.push(res('测量值 R测(U–I 图斜率)', f ? f.b.toFixed(2) + ' Ω' : '—', d.length < 2 ? '至少记录 2 组' : `由 ${d.length} 组数据拟合`));
+    cards.push(res('临界电阻 √(R_A·R_V)', crit.toFixed(1) + ' Ω', `R_A = ${RA} Ω,R_V = ${RV} Ω(随量程变)`));
+    cards.push(res('本次接法', X.c1 === 'in' ? '电流表内接' : '电流表外接', X.c1 === 'in' ? '测量值偏大' : '测量值偏小'));
+    if (X.showTrue) cards.push(res('真实值 Rₓ', Rx.toFixed(2) + ' Ω', f ? `相对误差 ${((f.b - Rx) / Rx * 100).toFixed(1)}%,理论测量值 ${pred.toFixed(2)} Ω` : `理论测量值 ${pred.toFixed(2)} Ω`));
+    const better = Rx > crit ? '内接' : '外接';
+    ps.push(`${X.c1 === 'in' ? '内接时电压表测的是 Rₓ 和电流表的总电压,R测 = Rₓ + R_A,偏大。' : '外接时电流表测的是 Rₓ 和电压表的总电流,R测 = Rₓ∥R_V,偏小。'}`);
+    ps.push(`判断:被测电阻约 ${f ? f.b.toFixed(1) : (X.rx === 'small' ? 5 : 150)} Ω,${(f ? f.b : Rx) > crit ? '大于' : '小于'}临界值 ${crit.toFixed(1)} Ω,应选<b>${better}</b>(大内小外)。换成另一种接法测一组,图上的灰色点和虚线是另一种接法的数据。`);
+  } else if (ex === 2) {
+    const last = d.length ? d.reduce((a, b) => b.U > a.U ? b : a) : null, first = d.length ? d.reduce((a, b) => b.U < a.U ? b : a) : null;
+    cards.push(res('数据组数', d.length + ' 组', '电压从小到大均匀取点'));
+    cards.push(res('最小电压', first ? first.U.toFixed(2) + ' V' : '—', X.m2 === 'div' ? '分压式可以从 0 开始' : '限流式降不到 0'));
+    cards.push(res('电阻变化', first && last && first !== last ? `${(first.U / first.I).toFixed(1)} → ${(last.U / last.I).toFixed(1)} Ω` : '—', '温度升高,灯丝电阻变大'));
+    ps.push(X.m2 === 'div' ? '分压式:灯泡接在变阻器 A 端与滑片 P 之间,滑片从 A 端移向 B 端,灯泡电压从 0 连续增大。' : '限流式:滑片移到阻值最大处时,电路里仍有电流,灯泡电压无法调到 0,曲线起始段测不到。所以本实验应该用分压式。');
+    ps.push('I–U 图像向 U 轴弯曲:电压越高,灯丝越热,电阻越大,图线上点与原点连线的斜率越来越小。小灯泡电阻只有几欧到十几欧,远小于电压表内阻,所以电流表采用外接法。');
+  } else if (ex === 3) {
+    const f = linfit(d.map(r => [r.I, r.U]));
+    const E = 1.5, r = 0.8;
+    const pE = X.c3 === 'jia' ? E * RV / (RV + r) : E, pr = X.c3 === 'jia' ? r * RV / (RV + r) : r + RA;
+    cards.push(res('电动势 E测(纵截距)', f ? f.a.toFixed(3) + ' V' : '—', d.length < 2 ? '至少记录 2 组' : `由 ${d.length} 组数据拟合`));
+    cards.push(res('内阻 r测(斜率绝对值)', f ? (-f.b).toFixed(3) + ' Ω' : '—', X.c3 === 'jia' ? '电流表外接(相对电源)' : '电流表内接(相对电源)'));
+    cards.push(res('理论测量值', `${pE.toFixed(3)} V / ${pr.toFixed(3)} Ω`, X.c3 === 'jia' ? 'E、r 都略偏小' : 'E 准确,r 偏大 R_A'));
+    if (X.showTrue) cards.push(res('真实值', `E = ${E} V,r = ${r} Ω`, f ? `r 的相对误差 ${((-f.b - r) / r * 100).toFixed(0)}%` : ''));
+    ps.push(X.c3 === 'jia' ? '电压表直接并在电源两端,它分走一点电流没被电流表测到。相当于把电压表并入电源,所以 E、r 都偏小;但 R_V ≫ r,误差很小,实验通常用这种接法。' : '电流表紧挨电源,电压表测的是电源与电流表的总电压。相当于把电流表内阻算进了电源内阻:E 测得准,但 r测 = r + R_A,误差很大。');
+    ps.push('U–I 图像的纵截距是电动势,斜率的绝对值是内阻。为了让点分布开,电流取值范围要大,但别让电流表超量程,也不要长时间大电流放电。');
+  } else {
+    const V = X.m4 === 'V';
+    const need = V ? 3 / IG - RG : IG * RG / (0.6 - IG), have = V ? X.rboxV : X.rboxA;
+    const f = fitOrigin(d.map(r => [r.b, r.a]));
+    cards.push(res('表头参数', 'I_g = 1 mA,R_g = 100 Ω', V ? '改装成 0–3 V 电压表' : '改装成 0–0.6 A 电流表'));
+    cards.push(res(V ? '你串联的电阻' : '你并联的电阻', (V ? have.toFixed(0) : have.toFixed(3)) + ' Ω', V ? '公式:R = U/I_g − R_g' : '公式:R = I_g R_g/(I − I_g)'));
+    cards.push(res('改装表 / 标准表', f ? (f.b * 100).toFixed(1) + '%' : '—', d.length ? '读数比值(100% 为准确)' : '记录几组数据后显示'));
+    if (X.showTrue) cards.push(res('正确阻值', (V ? need.toFixed(0) : need.toFixed(3)) + ' Ω', V ? '3 V ÷ 1 mA − 100 Ω' : '1 mA × 100 Ω ÷ 0.599 A'));
+    const ratio = V ? (RG + 0) / (RG + have) * (3 / IG) / (3 / IG) : null; void ratio;
+    if (f) { const hi = f.b > 1.005, lo = f.b < 0.995; ps.push(hi ? `改装表读数偏大 ${((f.b - 1) * 100).toFixed(1)}%。${V ? '串联电阻偏小,分得电压太少,流过表头的电流偏大。应该增大串联电阻。' : '并联电阻偏大,分流太少,流过表头的电流偏大。应该减小并联电阻。'}` : lo ? `改装表读数偏小 ${((1 - f.b) * 100).toFixed(1)}%。${V ? '串联电阻偏大,应该减小。' : '并联电阻偏小,分流太多,应该增大。'}` : '改装表与标准表一致,改装成功。'); }
+    ps.push(V ? '改装电压表:表头满偏时两端电压只有 I_g R_g = 0.1 V,串联一个大电阻分担其余 2.9 V。校准时改装表与标准电压表并联,用分压电路从 0 开始调节。' : '改装电流表:表头最多通过 1 mA,并联一个小电阻分走其余 0.599 A。校准时改装表与标准电流表串联,并串联保护电阻 R₀。');
+  }
+  $('ana').innerHTML = cards.join('');
+  $('explain').innerHTML = ps.map(p => `<p>${p}</p>`).join('');
+}
+
+/* ---------- 界面 ---------- */
+const STEPS = {
+  1: ['断开开关,把滑片移到阻值最大处(顶端)。', '选择电表量程,选择内接或外接。', '闭合开关,调节滑片,读出电压、电流并记录,测 5 组以上。', '看 U–I 图像斜率得到 R测;换另一种接法再测,比较误差。'],
+  2: ['断开开关,选择分压式,把滑片移到 A 端(灯泡电压为 0)。', '电压表选合适量程:超过 3 V 后要换 0–15 V。', '闭合开关,逐渐移动滑片,从 0 开始记录多组 U、I。', '画 I–U 图像,观察曲线弯曲;再试试限流式能否从 0 开始。'],
+  3: ['断开开关,把滑片移到阻值最大处(左端)。', '电压表选 0–3 V,电流表选 0–0.6 A,选择接法。', '闭合开关,改变滑片位置,记录 6 组以上 U、I,注意别超量程。', '由 U–I 图像求 E(截距)和 r(斜率);比较两种接法。'],
+  4: ['先按公式算出需要的电阻,填入电阻箱。', '断开开关,滑片放在安全位置。', '闭合开关,从小到大调节,对比改装表和标准表的读数。', '若读数有偏差,判断电阻偏大还是偏小,修改后重新校准。']
+};
+function variantRow() {
+  const ex = X.exp, el = $('variantRow');
+  const seg = (label, opts, cur, set) => `${label}<div class="seg" role="group">${opts.map(([v, t]) => `<button data-v="${v}" data-set="${set}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
+  if (ex === 1) el.innerHTML = seg('待测电阻', [['small', '约 5 Ω'], ['big', '约 150 Ω']], X.rx, 'rx') + seg('接法', [['out', '外接'], ['in', '内接']], X.c1, 'c1');
+  else if (ex === 2) el.innerHTML = seg('控制电路', [['div', '分压式'], ['lim', '限流式']], X.m2, 'm2');
+  else if (ex === 3) el.innerHTML = seg('接法(相对电源)', [['jia', '电流表外接'], ['yi', '电流表内接']], X.c3, 'c3');
+  else el.innerHTML = seg('改装成', [['V', '电压表 0–3 V'], ['A', '电流表 0–0.6 A']], X.m4, 'm4');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    X[b.dataset.set] = b.dataset.v; X.s = 0; X.sw = false;
+    if (b.dataset.set === 'rx') { X.rA = b.dataset.v === 'big' ? 0.1 : 0.6; say(b.dataset.v === 'big' ? '电流只有十几毫安,已换用 0–100 mA 量程。' : ''); }
+    refresh(true);
+  }));
+}
+function toggleSw() { X.sw = !X.sw; if (X.sw && X.s > 0.02 && X.exp !== 4) say('提醒:闭合开关前应把滑片放在安全位置。'); else say(''); refresh(); }
+function refresh(full) {
+  cir = build();
+  $('oSl').textContent = (X.s * 100).toFixed(0) + '%';
+  $('sl').value = X.s;
+  $('bSw').textContent = X.sw ? '断开开关' : '闭合开关'; $('bSw').classList.toggle('sw-on', X.sw);
+  const m4 = X.exp === 4;
+  $('m1Name').textContent = cir.meters[0].name; $('m2Name').textContent = cir.meters[1].name;
+  $('m1Range').hidden = m4; $('m2Range').hidden = m4;
+  if (full) {
+    const opts = X.exp === 1 ? [[0.1, '0–100 mA'], [0.6, '0–0.6 A']] : [[0.6, '0–0.6 A'], [3, '0–3 A']];
+    $('m1Range').innerHTML = opts.map(([v, t]) => `<button data-r="${v}">${t}</button>`).join('');
+    $('m1Range').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { X.rA = +b.dataset.r; refresh(); }));
+  }
+  $('m1Range').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === X.rA)));
+  $('m2Range').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === X.rV)));
+  $('rboxRow').hidden = !m4;
+  if (m4) { $('rboxLab').textContent = X.m4 === 'V' ? '串联电阻箱阻值' : '并联电阻箱阻值'; const i = $('rbox'); i.step = X.m4 === 'V' ? 1 : 0.001; i.min = 0; i.max = X.m4 === 'V' ? 9999 : 5; if (document.activeElement !== i) i.value = X.m4 === 'V' ? X.rboxV : X.rboxA; }
+  if (full) {
+    document.querySelectorAll('.exp').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.e === X.exp)));
+    variantRow();
+    $('steps').innerHTML = STEPS[X.exp].map(s => `<li>${s}</li>`).join('');
+    $('schTitle').textContent = ['', '伏安法测电阻', '描绘小灯泡的伏安特性曲线', '测电源的电动势和内阻', '电表的改装与校准'][X.exp];
+    $('gTitle').textContent = X.exp === 2 ? 'I–U 图像' : X.exp === 4 ? '改装表读数 – 标准表读数' : 'U–I 图像';
+    $('gNote').textContent = X.exp === 1 ? '过原点的拟合直线,斜率 = R测;灰色为另一种接法。' : X.exp === 3 ? '拟合直线:纵截距 = E,斜率绝对值 = r;灰色为另一种接法。' : X.exp === 4 ? '虚线为理想情况(读数相等)。' : '把测得的点依次连成平滑曲线。';
+    refreshData();
+  } else analyse();
+}
+let lastRd = 0;
+function meterText() {
+  const now = performance.now(); if (now - lastRd < 120) return; lastRd = now;
+  const r = readings();
+  [['m1Read', 0], ['m2Read', 1]].forEach(([id, i]) => {
+    const m = cir.meters[i];
+    if (!X.sw) $(id).textContent = '开关断开';
+    else if (r[i].over) $(id).textContent = X.exp === 4 ? '超量程!先把滑片调回安全位置,再检查电阻箱阻值' : '超量程!请换大量程或调节滑片';
+    else $(id).textContent = X.exact ? `读数 ${r[i].v.toFixed(r[i].dec)} ${m.unit}(量程 ${m.full} ${m.unit},最小分度 ${ticksFor(m.full).minor} ${m.unit})` : `量程 ${m.full} ${m.unit},最小分度 ${ticksFor(m.full).minor} ${m.unit}`;
+  });
+}
+$('sl').addEventListener('input', e => { X.s = +e.target.value; refresh(); });
+$('bSw').addEventListener('click', toggleSw);
+$('bRec').addEventListener('click', record);
+$('bUndo').addEventListener('click', () => { rows(key()).pop(); refreshData(); });
+$('bClr').addEventListener('click', () => { X.data[key()] = []; refreshData(); });
+$('cExact').addEventListener('change', e => { X.exact = e.target.checked; lastRd = 0; });
+$('cTrue').addEventListener('change', e => { X.showTrue = e.target.checked; analyse(); });
+$('rbox').addEventListener('input', e => { const v = Math.max(0, +e.target.value || 0); if (X.m4 === 'V') X.rboxV = v; else X.rboxA = v; refresh(); });
+$('m2Range').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { X.rV = +b.dataset.r; refresh(); }));
+document.querySelectorAll('.exp').forEach(b => b.addEventListener('click', () => { X.exp = +b.dataset.e; X.s = 0; X.sw = false; X.rA = 0.6; X.rV = 3; say(''); refresh(true); }));
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (cvs.cvS.w) drawSchematic(dt);
+  if (cvs.cvM1.w) drawMeter('cvM1', cir.meters[0], 0, dt);
+  if (cvs.cvM2.w) drawMeter('cvM2', cir.meters[1], 1, dt);
+  if (cvs.cvG.w) drawGraph();
+  meterText();
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); X.rV = 3;
+refresh(true);
+requestAnimationFrame(frame);
+window.lab = { X, build, readings, record, solve, get cir() { return cir; }, refresh };
+})();
+</script>
+
+</body>
+</html>
