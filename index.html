@@ -59,7 +59,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .scroller{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .cv{position:relative;width:100%}
 .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#benchBox{aspect-ratio:1200/720;touch-action:none}
+#benchBox{aspect-ratio:1200/720;touch-action:pan-x pan-y}
 .addbar{gap:6px;background:var(--surface-2)}
 .addbar .btn{font-size:13px;padding:4px 9px;background:var(--surface)}
 .props{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pf input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);align-self:flex-start}
 .schBox{aspect-ratio:2.1/1}
-#benchBox canvas{touch-action:none}
+#benchBox canvas{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hint{font-size:12.5px;color:var(--muted);padding:8px 14px 10px;border-top:1px solid var(--line)}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .dials{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px}
@@ -150,7 +150,7 @@ details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
 .tb p{margin:0 0 8px;max-width:64ch}
 .eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
 @media (max-width:1180px){.bench{grid-template-columns:minmax(0,1fr)} .dials{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))} .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .row .gcard{grid-column:1/-1}}
-@media (max-width:760px){.row,.tb{grid-template-columns:minmax(0,1fr)} #benchBox{width:860px} .exp{flex:1 1 calc(50% - 8px)}}
+@media (max-width:760px){.row,.tb{grid-template-columns:minmax(0,1fr)} .exp{flex:1 1 calc(50% - 8px)}}
 </style>
 </head>
 <body>
@@ -205,7 +205,7 @@ details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
         <button class="btn" data-add="ohm">+ 多用电表</button>
       </div>
       <div class="scroller" id="scroller"><div class="cv" id="benchBox"><canvas id="cvB" tabindex="0" aria-label="实验桌:从一个接线柱拖到另一个接线柱连接导线"></canvas></div></div>
-      <div class="hint"><b>怎么操作:</b>从一个接线柱按住拖到另一个接线柱,就连上一根导线(一个接线柱可接多根)。点一下导线选中,可删除;双击导线直接拆掉。拖动仪器外壳可以挪位置,<b>点一下外壳选中</b>,在右侧“选中器材”里改参数或删除;点开关的闸刀通断(单刀双掷开关点闸刀切换 a/b);左右拖滑动变阻器的滑片;点电阻箱旋钮的上半/下半调大/调小;多用电表点旋钮周围的刻度直接换挡(点旋钮左半/右半逐挡转),表盘下方的螺丝是<b>机械调零</b>(点左半/右半或左右拖动),右边小旋钮是<b>欧姆调零</b>(点上半/下半或上下拖动)。手机上可左右拖动空白处平移桌面。</div>
+      <div class="hint"><b>怎么操作:</b>从一个接线柱按住拖到另一个接线柱,就连上一根导线(一个接线柱可接多根)。点一下导线选中,可删除;双击导线直接拆掉。拖动仪器外壳可以挪位置,<b>点一下外壳选中</b>,在右侧“选中器材”里改参数或删除;点开关的闸刀通断(单刀双掷开关点闸刀切换 a/b);左右拖滑动变阻器的滑片;点电阻箱旋钮的上半/下半调大/调小;多用电表点旋钮周围的刻度直接换挡(点旋钮左半/右半逐挡转),表盘下方的螺丝是<b>机械调零</b>(点左半/右半或左右拖动),右边小旋钮是<b>欧姆调零</b>(点上半/下半或上下拖动)。手机上桌面自动改成竖版排列;手指按在空白桌面上滑动就是正常翻页,按在器材、接线柱、导线上才是操作。</div>
     </div>
     <aside class="side">
       <div class="panel">
@@ -312,7 +312,8 @@ details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const W = 1200, H = 720;
+const LW = 1200, LH = 720, PW = 520; // 横版 1200×720;手机竖版宽 520,高度按器材排布自动增长
+let W = LW, H = LH, PORTRAIT = false;
 const SUBS = '₀₁₂₃₄₅₆₇₈₉', sub = n => String(n).split('').map(d => SUBS[+d]).join('');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmtR = v => v >= 1000 ? `${+(v / 1000).toPrecision(4)} kΩ` : `${+v.toPrecision(4)} Ω`;
@@ -463,7 +464,7 @@ const S = { exp: 1, eqs: [], m: {}, wires: [], sel: -1, col: 'auto', rows: [], r
   hover: null, drag: null, notes: [], dirty: true, t: 0, selEq: null, dt: 0 };
 
 function initEq(q) {
-  S.m[q.id] = q;
+  S.m[q.id] = q; if (q.lx == null && !q.added) { q.lx = q.x; q.ly = q.y; }
   if (q.type === 'meter' || q.type === 'ohm') { q.th = 0; q.vth = 0; q.burnt = false; q.overT = 0; q.defl = 0; q.f = 0; }
   if (q.type === 'spdt') q.ang = q.pos === 'a' ? -0.389 : 0.389;
 }
@@ -481,7 +482,7 @@ function loadExp(n) {
   $('readNote').textContent = n === 5 ? '调电阻箱使 G 指零(电桥平衡)后记录;不平衡时也可以记几组,看 G 示数怎样随 R₀ 变化。'
     : n === 6 ? '读最上面一排 Ω 刻度(右端是 0,往左越来越大),填表盘示数和倍率,R = 示数 × 倍率。'
     : '先看右边放大的表盘自己读数,填好后点“记录”。记录时会和真实示数比对,读错会提醒。';
-  buildDials(); buildDigits(); syncUI(); renderProps(); S.dirty = true; renderTable(); renderAnalysis();
+  layout(); buildDials(); buildDigits(); syncUI(); renderProps(); S.dirty = true; renderTable(); renderAnalysis();
 }
 
 /* ---------------- 接线柱 ---------------- */
@@ -1292,7 +1293,7 @@ function pickColor(k) { if (S.col !== 'auto') return S.col; const c = termPos(k)
 /* ---------------- 交互 ---------------- */
 function toL(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
 function hit(p, touch) {
-  const tr = Math.min(24, Math.max(14, (touch ? 20 : 12) / sc));
+  const tr = Math.min(touch ? 30 : 24, Math.max(14, (touch ? 20 : 12) / sc));
   let best = null, bd = tr;
   for (const t of allTerms()) { const d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd) { bd = d; best = t; } }
   if (best) return { kind: 'term', k: best.k };
@@ -1315,7 +1316,8 @@ function hit(p, touch) {
 }
 cv.addEventListener('pointerdown', e => {
   const p = toL(e), touch = e.pointerType !== 'mouse', h = hit(p, touch);
-  cv.setPointerCapture(e.pointerId); cv.focus({ preventScroll: true });
+  if (touch && h.kind === 'pan') { S.drag = null; S.selEq = null; renderProps(); return; }
+  cv.setPointerCapture(e.pointerId); if (!touch) cv.focus({ preventScroll: true });
   S.drag = { ...h, p, start: p, cx: e.clientX, cy: e.clientY, moved: false, touch };
   if (h.kind === 'move') { S.drag.ox = p.x - h.q.x; S.drag.oy = p.y - h.q.y; S.eqs.splice(S.eqs.indexOf(h.q), 1); S.eqs.push(h.q); }
   if (h.kind !== 'wire') { S.sel = -1; syncDel(); }
@@ -1328,8 +1330,7 @@ cv.addEventListener('pointermove', e => {
   else if (d.kind === 'slider') { d.q.s = clamp((p.x - d.q.x - 52) / 256, 0, 1); S.dirty = true; if (d.q.id === 'rh') syncSlider(); }
   else if (d.kind === 'ohmZero') { if (d.moved) { d.q.z = clamp(d.q.z + (d.p.y - p.y) * 0.0008, 0, 1); S.dirty = true; } d.p = p; }
   else if (d.kind === 'mzero') { if (d.moved) { d.q.mz = clamp(d.q.mz + (p.x - d.p.x) * 0.0004, -0.06, 0.06); S.dirty = true; } d.p = p; }
-  else if (d.kind === 'move') { const [w, h] = sz(d.q); d.q.x = Math.max(0, Math.min(W - w, p.x - d.ox)); d.q.y = Math.max(24, Math.min(H - h, p.y - d.oy)); cv.style.cursor = 'grabbing'; }
-  else if (d.kind === 'pan') { const sc2 = $('scroller'); sc2.scrollLeft -= e.clientX - d.cx; if (d.touch) window.scrollBy(0, -(e.clientY - d.cy)); d.cx = e.clientX; d.cy = e.clientY; }
+  else if (d.kind === 'move') { const [w, h] = sz(d.q); d.q.x = Math.max(0, Math.min(W - w, p.x - d.ox)); d.q.y = Math.max(24, Math.min(H - h, p.y - d.oy)); if (!PORTRAIT) { d.q.lx = d.q.x; d.q.ly = d.q.y; } cv.style.cursor = 'grabbing'; }
 });
 function endDrag(e) {
   const d = S.drag; S.drag = null; if (!d) return;
@@ -1352,6 +1353,12 @@ function setOhmRange(q, i) {
   S.dirty = true; if (S.selEq === q.id) renderProps();
 }
 cv.addEventListener('pointerup', endDrag);
+// 手机:手指按在器材/接线柱/导线上时阻止页面滚动(否则拖不动);按在空白桌面上就让页面正常上下滚动
+cv.addEventListener('touchstart', e => {
+  const t = e.touches[0]; if (!t) return;
+  const r = cv.getBoundingClientRect(), p = { x: (t.clientX - r.left) / r.width * W, y: (t.clientY - r.top) / r.height * H };
+  if (e.touches.length === 1 && hit(p, true).kind !== 'pan') e.preventDefault();
+}, { passive: false });
 cv.addEventListener('pointercancel', () => { S.drag = null; });
 cv.addEventListener('pointerleave', () => { if (!S.drag) S.hover = null; });
 cv.addEventListener('dblclick', e => { const h = hit(toL(e), false); if (h.kind === 'wire') removeWire(h.i); });
@@ -1478,11 +1485,28 @@ $('props').addEventListener('click', e => {
   else if (a === 'del') deletePart(q.id);
 });
 const PFX = { res: 'r', rheo: 'rh', g0: 'g', am: 'am', vm: 'vm', sw: 'sw', spdt: 'k', bat: 'bat', rbox: 'box', lamp: 'L', ohm: 'ohm' };
-function freeSpot(w, h) {
-  const M = 16, boxes = S.eqs.map(q => { const [qw, qh] = sz(q); return [q.x - M, q.y - 24 - M, q.x + qw + M, q.y + qh + M]; });
-  for (let y = 30; y + h <= H - 6; y += 20) for (let x = 10; x + w <= W - 10; x += 20)
+function freeSpot(w, h, Wd = W, Hd = H, pos = q => [q.x, q.y], skip = null) {
+  const M = 16, boxes = S.eqs.filter(q => q !== skip && pos(q)[0] != null).map(q => { const [qw, qh] = sz(q), [px, py] = pos(q); return [px - M, py - 24 - M, px + qw + M, py + qh + M]; });
+  for (let y = 30; y + h <= Hd - 6; y += 20) for (let x = 10; x + w <= Wd - 10; x += 20)
     if (boxes.every(b => x + w < b[0] || x > b[2] || y + h < b[1] || y - 24 > b[3])) return { x, y };
-  return { x: Math.round((W - w) / 2), y: Math.round((H - h) / 2) };
+  return null;
+}
+// 横版/竖版布局:竖版把器材按原顺序一行行排开(宽 600),桌面高度随之增长
+function layout() {
+  PORTRAIT = matchMedia('(max-width: 760px)').matches;
+  if (!PORTRAIT) {
+    W = LW; H = LH;
+    for (const q of S.eqs) { if (q.lx == null) { const sp = freeSpot(...sz(q), LW, LH, o => [o.lx, o.ly], q) || { x: 20, y: 30 }; q.lx = sp.x; q.ly = sp.y; } q.x = q.lx; q.y = q.ly; }
+  } else {
+    W = PW; let x = 10, y = 30, rowH = 0;
+    for (const q of S.eqs) { const [w, h] = sz(q); if (x + w > W - 10 && x > 10) { x = 10; y += rowH + 50; rowH = 0; } q.x = x; q.y = y; x += w + 22; rowH = Math.max(rowH, h); }
+    H = Math.max(760, y + rowH + 170);
+  }
+  $('benchBox').style.aspectRatio = `${W}/${H}`; wood = null; if (typeof sizeBench === 'function' && cv) sizeBench();
+}
+function growFor(q) { // 竖版没空位时把桌面加长
+  const [w, h] = sz(q), bottom = Math.max(30, ...S.eqs.filter(o => o !== q).map(o => o.y + sz(o)[1]));
+  q.x = 10; q.y = bottom + 50; H = Math.max(H, q.y + h + 170); $('benchBox').style.aspectRatio = `${W}/${H}`; wood = null; sizeBench();
 }
 function addPart(t) {
   const p = PFX[t]; let n = 1; while (S.m[p + n] || (n === 1 && t !== 'res' && S.m[p])) n++;
@@ -1501,7 +1525,9 @@ function addPart(t) {
     case 'lamp': q = { id, type: 'lamp', name: `小灯泡${s} 2.5 V 0.3 A`, Rh: LAMP_R0 }; break;
     case 'ohm': q = OHM(id, 0, 0, '多用电表' + s); break;
   }
-  q.added = true; const [w, h] = sz(q), sp = freeSpot(w, h); q.x = sp.x; q.y = sp.y;
+  q.added = true; const [w, h] = sz(q);
+  const lsp = freeSpot(w, h, LW, LH, o => [o.lx, o.ly]) || { x: Math.round((LW - w) / 2), y: Math.round((LH - h) / 2) }; q.lx = lsp.x; q.ly = lsp.y;
+  if (PORTRAIT) { const sp = freeSpot(w, h); if (sp) { q.x = sp.x; q.y = sp.y; } else growFor(q); } else { q.x = q.lx; q.y = q.ly; }
   S.eqs.push(q); initEq(q); S.selEq = id; S.dirty = true; buildDials(); renderProps();
   note(`已添加${q.name}。拖外壳可以挪位置;右侧“选中器材”里可以改参数。`);
   return id;
@@ -1814,6 +1840,8 @@ const onTheme = () => { readColors(); wood = null; drawGraph(); };
 mq.addEventListener && mq.addEventListener('change', onTheme);
 new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
+const mqP = matchMedia('(max-width: 760px)'), onP = () => { if (mqP.matches !== PORTRAIT) layout(); };
+mqP.addEventListener ? mqP.addEventListener('change', onP) : mqP.addListener(onP);
 readColors(); loadExp(1); resizeAll(); requestAnimationFrame(frame);
 window.lab = { S, solve, demo: i => { $('demoSel').value = String(i); $('demoSel').onchange({ target: $('demoSel') }); }, toggleSw, setS, loadExp, setMode, meterInfo, trueRead, CUR: () => CUR, CH: () => CH, WARN: () => WARN, addWire, rows: () => S.rows,
   addPart, deletePart, setOhmRange, ohmPar, zeroZ, ohmRead, mmRead, MM_POS, bridge: () => bridgeInfo(makeFind(true)), select: id => { S.selEq = id; renderProps(); } };
